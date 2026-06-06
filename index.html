@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Password Strength Analyzer — Mekala Rithesh | Thiranex</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f4f8; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; }
+  header { text-align: center; margin-bottom: 2rem; }
+  header h1 { font-size: 1.8rem; color: #1a3a5c; font-weight: 700; }
+  header p { color: #555; font-size: 0.9rem; margin-top: 4px; }
+  .card { background: #fff; border-radius: 14px; box-shadow: 0 2px 16px rgba(0,0,0,0.08); padding: 1.5rem; width: 100%; max-width: 560px; margin-bottom: 1.25rem; }
+  label { font-size: 0.85rem; color: #666; display: block; margin-bottom: 8px; }
+  .input-row { display: flex; gap: 8px; align-items: center; }
+  input[type="password"], input[type="text"] {
+    flex: 1; padding: 10px 14px; border: 1.5px solid #d0d8e4; border-radius: 8px;
+    font-size: 15px; outline: none; transition: border 0.2s;
+  }
+  input:focus { border-color: #185fa5; }
+  .toggle-btn {
+    background: #f0f4f8; border: 1.5px solid #d0d8e4; border-radius: 8px;
+    padding: 10px 12px; cursor: pointer; color: #555; transition: background 0.2s;
+  }
+  .toggle-btn:hover { background: #dde6f0; }
+  .strength-row { display: flex; justify-content: space-between; margin: 14px 0 6px; font-size: 0.85rem; color: #666; }
+  .strength-row span:last-child { font-weight: 600; }
+  .bar-bg { height: 8px; background: #e8edf3; border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 0%; border-radius: 99px; transition: width 0.35s, background 0.35s; }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .metric { background: #f5f7fb; border-radius: 10px; padding: 10px 12px; text-align: center; }
+  .metric .val { font-size: 1.5rem; font-weight: 700; color: #1a3a5c; }
+  .metric .lbl { font-size: 0.72rem; color: #888; margin-top: 2px; }
+  .checks-list { display: flex; flex-direction: column; gap: 10px; }
+  .chk { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; color: #555; }
+  .chk i { font-size: 16px; color: #ccc; transition: color 0.2s; }
+  .chk.pass i { color: #1D9E75; }
+  .chk.pass { color: #222; }
+  .suggestions ul { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 8px; }
+  .suggestions li { font-size: 0.88rem; color: #555; line-height: 1.5; }
+  .suggestions .ok { color: #1D9E75; font-weight: 600; list-style: none; }
+  .gen-list { display: flex; flex-direction: column; gap: 10px; }
+  .gen-pw { display: flex; justify-content: space-between; align-items: center; background: #f5f7fb; border-radius: 8px; padding: 10px 14px; font-family: 'Courier New', monospace; font-size: 0.85rem; color: #1a3a5c; word-break: break-all; gap: 8px; }
+  .copy-btn { background: none; border: none; cursor: pointer; color: #888; font-size: 15px; flex-shrink: 0; }
+  .copy-btn:hover { color: #185fa5; }
+  .regen-btn { width: 100%; margin-top: 12px; padding: 10px; background: #1a3a5c; color: #fff; border: none; border-radius: 8px; font-size: 0.9rem; cursor: pointer; font-weight: 600; transition: background 0.2s; }
+  .regen-btn:hover { background: #185fa5; }
+  .card-title { font-size: 0.95rem; font-weight: 700; color: #1a3a5c; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+  footer { text-align: center; font-size: 0.78rem; color: #aaa; margin-top: 1rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><i class="fa-solid fa-shield-halved" style="color:#185fa5;margin-right:8px;"></i>Password Strength Analyzer</h1>
+  <p>Thiranex Cyber Security Internship — Task 1 &nbsp;|&nbsp; Mekala Rithesh &nbsp;|&nbsp; THX-JUN0626-329</p>
+</header>
+
+<div class="card">
+  <label>Enter a password to analyze</label>
+  <div class="input-row">
+    <input type="password" id="pwInput" placeholder="Type your password..." oninput="analyze()" />
+    <button class="toggle-btn" onclick="toggleVis()" title="Show/hide password">
+      <i class="fa-regular fa-eye" id="eyeIcon"></i>
+    </button>
+  </div>
+  <div class="strength-row">
+    <span>Strength</span>
+    <span id="strengthLabel" style="color:#aaa;">—</span>
+  </div>
+  <div class="bar-bg"><div class="bar-fill" id="strengthBar"></div></div>
+</div>
+
+<div class="card">
+  <div class="metrics">
+    <div class="metric"><div class="val" id="sLen">0</div><div class="lbl">Length</div></div>
+    <div class="metric"><div class="val" id="sUp">0</div><div class="lbl">Uppercase</div></div>
+    <div class="metric"><div class="val" id="sNum">0</div><div class="lbl">Numbers</div></div>
+    <div class="metric"><div class="val" id="sSym">0</div><div class="lbl">Symbols</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title"><i class="fa-solid fa-list-check" style="color:#185fa5;"></i> Security Checks</div>
+  <div class="checks-list">
+    <div class="chk" id="c-len"><i class="fa-regular fa-circle-xmark"></i> At least 8 characters</div>
+    <div class="chk" id="c-up"><i class="fa-regular fa-circle-xmark"></i> Contains uppercase letter</div>
+    <div class="chk" id="c-low"><i class="fa-regular fa-circle-xmark"></i> Contains lowercase letter</div>
+    <div class="chk" id="c-num"><i class="fa-regular fa-circle-xmark"></i> Contains a number</div>
+    <div class="chk" id="c-sym"><i class="fa-regular fa-circle-xmark"></i> Contains a symbol (!@#$...)</div>
+    <div class="chk" id="c-long"><i class="fa-regular fa-circle-xmark"></i> 12+ characters (recommended)</div>
+    <div class="chk" id="c-rep"><i class="fa-regular fa-circle-xmark"></i> No repeated characters (aaa, 111)</div>
+    <div class="chk" id="c-com"><i class="fa-regular fa-circle-xmark"></i> Not a common password</div>
+  </div>
+</div>
+
+<div class="card suggestions" id="suggestBox" style="display:none;">
+  <div class="card-title"><i class="fa-regular fa-lightbulb" style="color:#185fa5;"></i> Suggestions</div>
+  <ul id="suggList"></ul>
+</div>
+
+<div class="card">
+  <div class="card-title"><i class="fa-solid fa-wand-magic-sparkles" style="color:#185fa5;"></i> Strong Password Suggestions</div>
+  <div class="gen-list" id="genList"></div>
+  <button class="regen-btn" onclick="generatePasswords()"><i class="fa-solid fa-rotate-right"></i> &nbsp;Generate new suggestions</button>
+</div>
+
+<footer>Password Strength Analyzer &nbsp;|&nbsp; Mekala Rithesh &nbsp;|&nbsp; Thiranex Cyber Security Internship &nbsp;|&nbsp; June 2026</footer>
+
+<script>
+const COMMON = ["password","123456","qwerty","abc123","letmein","monkey","1234567890","password1","iloveyou","admin","welcome","login","master","hello","dragon","sunshine","princess","shadow","superman","michael"];
+
+function toggleVis(){
+  const inp = document.getElementById('pwInput');
+  const ic = document.getElementById('eyeIcon');
+  if(inp.type==='password'){ inp.type='text'; ic.className='fa-regular fa-eye-slash'; }
+  else { inp.type='password'; ic.className='fa-regular fa-eye'; }
+}
+
+function setCheck(id, pass){
+  const el = document.getElementById(id);
+  const ic = el.querySelector('i');
+  if(pass){ el.classList.add('pass'); ic.className='fa-regular fa-circle-check'; }
+  else { el.classList.remove('pass'); ic.className='fa-regular fa-circle-xmark'; }
+}
+
+function analyze(){
+  const pw = document.getElementById('pwInput').value;
+  const len = pw.length;
+  const upC = (pw.match(/[A-Z]/g)||[]).length;
+  const lowC = (pw.match(/[a-z]/g)||[]).length;
+  const numC = (pw.match(/[0-9]/g)||[]).length;
+  const symC = (pw.match(/[^A-Za-z0-9]/g)||[]).length;
+  const rep = /(.)\1{2,}/.test(pw);
+  const common = COMMON.includes(pw.toLowerCase());
+
+  document.getElementById('sLen').textContent = len;
+  document.getElementById('sUp').textContent = upC;
+  document.getElementById('sNum').textContent = numC;
+  document.getElementById('sSym').textContent = symC;
+
+  const checks = { 'c-len': len>=8, 'c-up': upC>0, 'c-low': lowC>0, 'c-num': numC>0, 'c-sym': symC>0, 'c-long': len>=12, 'c-rep': !rep, 'c-com': !common };
+  Object.entries(checks).forEach(([id, v]) => setCheck(id, v));
+
+  const score = Object.values(checks).filter(Boolean).length;
+  const bar = document.getElementById('strengthBar');
+  const lbl = document.getElementById('strengthLabel');
+  if(len===0){ bar.style.width='0%'; bar.style.background=''; lbl.textContent='—'; lbl.style.color='#aaa'; }
+  else if(score<=2){ bar.style.width='20%'; bar.style.background='#E24B4A'; lbl.textContent='Very weak'; lbl.style.color='#E24B4A'; }
+  else if(score<=4){ bar.style.width='45%'; bar.style.background='#EF9F27'; lbl.textContent='Weak'; lbl.style.color='#EF9F27'; }
+  else if(score<=6){ bar.style.width='65%'; bar.style.background='#639922'; lbl.textContent='Moderate'; lbl.style.color='#639922'; }
+  else if(score===7){ bar.style.width='82%'; bar.style.background='#1D9E75'; lbl.textContent='Strong'; lbl.style.color='#1D9E75'; }
+  else { bar.style.width='100%'; bar.style.background='#0F6E56'; lbl.textContent='Very strong'; lbl.style.color='#0F6E56'; }
+
+  const tips = [];
+  if(len<8) tips.push('Use at least 8 characters.');
+  if(len<12) tips.push('Aim for 12+ characters for stronger security.');
+  if(upC===0) tips.push('Add at least one uppercase letter (A–Z).');
+  if(lowC===0) tips.push('Add at least one lowercase letter (a–z).');
+  if(numC===0) tips.push('Include at least one number (0–9).');
+  if(symC===0) tips.push('Add a special character like @, #, $, or !.');
+  if(rep) tips.push('Avoid repeating the same character 3+ times in a row.');
+  if(common) tips.push('This is a very common password — please choose something unique.');
+
+  const box = document.getElementById('suggestBox');
+  const ul = document.getElementById('suggList');
+  if(len===0){ box.style.display='none'; return; }
+  box.style.display='block';
+  if(tips.length===0) ul.innerHTML='<li class="ok"><i class="fa-solid fa-circle-check"></i> Great password! No suggestions needed.</li>';
+  else ul.innerHTML = tips.map(t=>`<li>${t}</li>`).join('');
+}
+
+function generatePasswords(){
+  const U='ABCDEFGHIJKLMNOPQRSTUVWXYZ', L='abcdefghijklmnopqrstuvwxyz', N='0123456789', S='!@#$%^&*-_+=?';
+  const all=U+L+N+S;
+  const gl = document.getElementById('genList');
+  gl.innerHTML='';
+  for(let i=0;i<4;i++){
+    let pw=U[~~(Math.random()*U.length)]+L[~~(Math.random()*L.length)]+N[~~(Math.random()*N.length)]+S[~~(Math.random()*S.length)];
+    for(let j=4;j<16;j++) pw+=all[~~(Math.random()*all.length)];
+    pw=pw.split('').sort(()=>Math.random()-0.5).join('');
+    const d=document.createElement('div');
+    d.className='gen-pw';
+    d.innerHTML=`<span style="flex:1;">${pw}</span><button class="copy-btn" onclick="copyPw('${pw}',this)" title="Copy"><i class="fa-regular fa-copy"></i></button>`;
+    gl.appendChild(d);
+  }
+}
+
+function copyPw(pw,btn){
+  navigator.clipboard.writeText(pw).then(()=>{
+    btn.innerHTML='<i class="fa-solid fa-check" style="color:#1D9E75;"></i>';
+    setTimeout(()=>{ btn.innerHTML='<i class="fa-regular fa-copy"></i>'; },1500);
+  });
+}
+
+generatePasswords();
+</script>
+</body>
+</html>
